@@ -23,11 +23,7 @@ An evolving collection of original animated ASCII art made with Python, NumPy, a
 
 1. Install **Python 3.10 or newer**.
 
-2. Open a terminal at the repository root and enter the project folder:
-
-   ```bash
-   cd code-art
-   ```
+2. Open a terminal at the repository root.
 
 3. Create a virtual environment:
 
@@ -58,7 +54,7 @@ An evolving collection of original animated ASCII art made with Python, NumPy, a
 
 ## 🎨 Run an artwork
 
-Run one of these from inside `code-art`:
+Run one of these from the repository root:
 
 ```bash
 python 01_orbital/orbital.py
@@ -76,9 +72,11 @@ python 03_galaxy/galaxy.py
 ## 📁 Project layout
 
 ```text
-code-art/
+.
 ├── 01_orbital/
 ├── 02_jellyfish/
 ├── 03_galaxy/
-└── assets/       # README preview screenshots
+├── assets/       # README preview screenshots
+├── requirements.txt
+└── README.md
 ```
