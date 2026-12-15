@@ -1,0 +1,129 @@
+import math
+import os
+import time
+
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+
+import numpy as np
+import pygame
+
+
+W, H = 960, 760
+FONT_SIZE = 11
+FPS = 60
+DURATION = 16.0
+BG = (1, 3, 12)
+RAMP = " .,:;+=xo*#&%@"
+
+
+def make_stars(count=6500):
+    rng = np.random.default_rng(314159)
+    arm = rng.integers(0, 4, count)
+    radius = rng.random(count) ** 0.68
+    angle = arm * math.pi / 2 + radius * 5.8
+    angle += rng.normal(0.0, 0.16 + 0.12 * radius, count)
+    height = rng.normal(0.0, 0.055 + 0.035 * radius, count)
+    warmth = rng.random(count)
+    return np.column_stack(
+        (
+            radius * np.cos(angle),
+            height,
+            radius * np.sin(angle),
+        )
+    ), warmth
+
+
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((W, H))
+    pygame.display.set_caption("Galaxy - original ASCII art")
+    font = pygame.font.SysFont(
+        "consolas,menlo,dejavusansmono,liberationmono,couriernew",
+        FONT_SIZE,
+    )
+    cw, ch = font.size("M")
+    cols, rows = W // cw, H // ch
+    stars, warmth = make_stars()
+    clock = pygame.time.Clock()
+    start = time.perf_counter()
+
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                return
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    pygame.quit()
+                    return
+                if event.key == pygame.K_SPACE:
+                    start = time.perf_counter()
+
+        elapsed = (time.perf_counter() - start) % DURATION
+        yaw = elapsed * 0.055
+        tilt = -0.72 + 0.08 * math.sin(elapsed * 0.25)
+
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        ct, st = math.cos(tilt), math.sin(tilt)
+        x = stars[:, 0] * cy - stars[:, 2] * sy
+        z = stars[:, 0] * sy + stars[:, 2] * cy
+        y = stars[:, 1] * ct - z * st
+        z = stars[:, 1] * st + z * ct
+
+        radius = np.sqrt(stars[:, 0] ** 2 + stars[:, 2] ** 2)
+        perspective = 1.0 / np.maximum(3.8 - z, 1.4)
+        sx = ((W * 0.50 + x * perspective * 250) / cw).astype(int)
+        sy = ((H * 0.50 - y * perspective * 250) / ch).astype(int)
+
+        light = np.clip(
+            0.30
+            + 0.55 * (1.0 - radius)
+            + 0.18 * np.sin(elapsed * 2.0 + radius * 12.0),
+            0.05,
+            1.0,
+        )
+
+        screen.fill(BG)
+        blits = []
+        visible = (sx >= 0) & (sx < cols) & (sy >= 0) & (sy < rows)
+        ids = sy[visible] * cols + sx[visible]
+        order = np.argsort(-z[visible], kind="stable")
+        unique, first = np.unique(ids[order], return_index=True)
+        selected = np.flatnonzero(visible)[order[first]]
+
+        for cell, star_index, brightness in zip(unique, selected, light[selected]):
+            row, col = divmod(int(cell), cols)
+            char = RAMP[min(int(brightness * (len(RAMP) - 1)), len(RAMP) - 1)]
+            if warmth[star_index] > 0.82:
+                color = (255, int(155 + 70 * brightness), 180)
+            else:
+                color = (
+                    int(100 + 155 * brightness),
+                    int(130 + 125 * brightness),
+                    255,
+                )
+            blits.append((font.render(char, True, color), (col * cw, row * ch)))
+
+        label = "G A L A X Y"
+        start_x = cols // 2 - len(label) // 2
+        for i, char in enumerate(label):
+            blits.append(
+                (
+                    font.render(char, True, (220, 225, 255)),
+                    ((start_x + i) * cw, (rows - 3) * ch),
+                )
+            )
+
+        screen.blits(blits, doreturn=False)
+        small = pygame.transform.smoothscale(screen, (W // 8, H // 8))
+        screen.blit(
+            pygame.transform.smoothscale(small, (W, H)),
+            (0, 0),
+            special_flags=pygame.BLEND_ADD,
+        )
+        pygame.display.flip()
+        clock.tick(FPS)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,1 +1,0 @@
-# code_art_izu
