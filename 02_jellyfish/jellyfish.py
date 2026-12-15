@@ -9,14 +9,14 @@ import pygame
 
 
 W, H = 960, 760
-FONT_SIZE = 13
+FONT_SIZE = 15
 FPS = 60
 DURATION = 14.0
 BG = (0, 0, 0)
 RAMP = " .:-=+*#%@"
 
 
-def bell_points(count=4800):
+def bell_points(count=10000):
     rng = np.random.default_rng(42)
     u = rng.random(count)
     v = rng.random(count)
@@ -31,12 +31,15 @@ def bell_points(count=4800):
     )
 
 
-def tentacle_points(count=2400):
+def tentacle_points(strand_count=32, points_per_strand=180):
     rng = np.random.default_rng(73)
-    strands = rng.integers(0, 18, count)
-    progress = rng.random(count)
-    base_angle = strands * (2 * math.pi / 18)
-    base_radius = 0.10 + rng.random(count) * 0.43
+    strands = np.repeat(np.arange(strand_count), points_per_strand)
+    progress = np.tile(np.linspace(0.0, 1.0, points_per_strand), strand_count)
+    base_angle = strands * (2 * math.pi / strand_count)
+    base_angle = base_angle + rng.normal(0.0, 0.025, len(strands))
+    strand_radius = rng.uniform(0.10, 0.43, strand_count)
+    base_radius = np.repeat(strand_radius, points_per_strand)
+    base_radius = base_radius + rng.normal(0.0, 0.008, len(strands))
     return strands, progress, base_angle, base_radius
 
 
@@ -47,6 +50,7 @@ def main():
     font = pygame.font.SysFont(
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
+        bold=True,
     )
     cw, ch = font.size("M")
     cols, rows = W // cw, H // ch
@@ -75,7 +79,7 @@ def main():
         bell_y = bell[:, 1] - 0.06 * math.sin(elapsed * 1.35)
         bell_z = bell[:, 2] * pulse
         depth = bell_z
-        scale = 400 / np.maximum(3.2 - depth, 1.5)
+        scale = 760 / np.maximum(3.2 - depth, 1.5)
         sx = ((W * 0.50 + bell_x * scale) / cw).astype(int)
         sy = ((H * 0.50 - bell_y * scale) / ch).astype(int)
 
@@ -84,30 +88,43 @@ def main():
         tx = drift + (base_radius + 0.03 * progress) * np.cos(base_angle) + current
         ty = 0.10 - progress * (1.10 + 0.12 * np.sin(base_angle * 2))
         tz = (base_radius + 0.02 * progress) * np.sin(base_angle)
-        tentacle_scale = 400 / np.maximum(3.2 - tz, 1.5)
+        tentacle_scale = 760 / np.maximum(3.2 - tz, 1.5)
         tsx = ((W * 0.50 + tx * tentacle_scale) / cw).astype(int)
         tsy = ((H * 0.50 - ty * tentacle_scale) / ch).astype(int)
 
         screen.fill(BG)
         blits = []
-        for x, y, z in zip(sx, sy, depth):
-            if 0 <= x < cols and 0 <= y < rows:
-                light = np.clip(0.68 + z * 0.42, 0.35, 1.0)
-                char = RAMP[int(light * (len(RAMP) - 1))]
-                blue = int(205 + 50 * light)
-                red = int(95 + 155 * light)
-                blits.append(
-                    (
-                        font.render(char, True, (red, 160, blue)),
-                        (x * cw, y * ch),
-                    )
+        visible = (sx >= 0) & (sx < cols) & (sy >= 0) & (sy < rows)
+        ids = sy[visible] * cols + sx[visible]
+        order = np.argsort(-depth[visible], kind="stable")
+        unique, first = np.unique(ids[order], return_index=True)
+        selected = np.flatnonzero(visible)[order[first]]
+        for cell, particle in zip(unique, selected):
+            row, col = divmod(int(cell), cols)
+            light = np.clip(0.68 + depth[particle] * 0.42, 0.35, 1.0)
+            char = RAMP[int(light * (len(RAMP) - 1))]
+            if particle % 7 == 0:
+                char = str(particle % 10)
+            blue = int(205 + 50 * light)
+            red = int(95 + 155 * light)
+            blits.append(
+                (
+                    font.render(char, True, (red, 160, blue)),
+                    (col * cw, row * ch),
                 )
+            )
 
-        for x, y, progress_value in zip(tsx, tsy, progress):
-            if 0 <= x < cols and 0 <= y < rows:
-                char = ":" if progress_value < 0.55 else "."
-                color = (115, int(190 + 65 * progress_value), 255)
-                blits.append((font.render(char, True, color), (x * cw, y * ch)))
+        tentacle_visible = (tsx >= 0) & (tsx < cols) & (tsy >= 0) & (tsy < rows)
+        tentacle_ids = tsy[tentacle_visible] * cols + tsx[tentacle_visible]
+        tentacle_cells, tentacle_first = np.unique(tentacle_ids, return_index=True)
+        tentacle_selected = np.flatnonzero(tentacle_visible)[tentacle_first]
+        for cell, point in zip(tentacle_cells, tentacle_selected):
+            row, col = divmod(int(cell), cols)
+            progress_value = progress[point]
+            x, y = col, row
+            char = ":" if progress_value < 0.55 else "."
+            color = (115, int(190 + 65 * progress_value), 255)
+            blits.append((font.render(char, True, color), (x * cw, y * ch)))
 
         label = "J E L L Y F I S H"
         label_x = cols // 2 - len(label) // 2
@@ -120,7 +137,7 @@ def main():
             )
 
         screen.blits(blits, doreturn=False)
-        small = pygame.transform.smoothscale(screen, (W // 7, H // 7))
+        small = pygame.transform.smoothscale(screen, (W // 4, H // 4))
         screen.blit(
             pygame.transform.smoothscale(small, (W, H)),
             (0, 0),

@@ -10,14 +10,14 @@ import pygame
 
 
 W, H = 960, 760
-FONT_SIZE = 13
+FONT_SIZE = 16
 FPS = 60
 DURATION = 12.0
 BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
 
 
-def particles(count=5200):
+def particles(count=14000):
     rng = np.random.default_rng(2026)
     arm = rng.integers(0, 5, count)
     radius = rng.random(count) ** 0.72
@@ -77,8 +77,8 @@ def main():
 
         depth = rotated[:, 2]
         perspective = 1.0 / np.maximum(2.8 - depth, 0.8)
-        sx = ((rotated[:, 0] * perspective * 405 + W * 0.5) / cw).astype(int)
-        sy = ((H * 0.48 - rotated[:, 1] * perspective * 405) / ch).astype(int)
+        sx = ((rotated[:, 0] * perspective * 850 + W * 0.5) / cw).astype(int)
+        sy = ((H * 0.48 - rotated[:, 1] * perspective * 850) / ch).astype(int)
 
         visible = (
             (sx >= 0)
@@ -99,6 +99,8 @@ def main():
         )
         char_indices = (luminosity * (len(RAMP) - 1)).astype(int)
         chars = np.array(list(RAMP))[char_indices]
+        numeric = selected % 6 == 0
+        chars[numeric] = np.array(list("0123456789"))[selected[numeric] % 10]
 
         screen.fill(BG)
         blits = []
@@ -126,7 +128,7 @@ def main():
         blits.append((core, (W // 2 - cw // 2, H // 2 - ch // 2)))
         screen.blits(blits, doreturn=False)
 
-        small = pygame.transform.smoothscale(screen, (W // 8, H // 8))
+        small = pygame.transform.smoothscale(screen, (W // 4, H // 4))
         screen.blit(pygame.transform.smoothscale(small, (W, H)), (0, 0),
                     special_flags=pygame.BLEND_ADD)
         pygame.display.flip()

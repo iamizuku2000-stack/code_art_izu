@@ -2,7 +2,7 @@
 
 > **Procedural worlds. Pure black canvas. Electric color.**
 
-Original Python generative art, rendered in bold, high-contrast ASCII. Each scene is built from thousands of animated points and bright character gradients.
+Original Python generative art, rendered in bold, high-contrast ASCII. Larger compositions, dense character detail, and vivid color make each scene easy to see at a glance.
 
 ## ✨ Gallery
 
@@ -12,16 +12,22 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   <tr>
     <td align="center"><strong>Orbital</strong></td>
     <td align="center"><strong>Jellyfish</strong></td>
-    <td align="center"><strong>Galaxy</strong></td>
   </tr>
   <tr>
     <td><a href="assets/orbital.png"><img src="assets/orbital.gif" alt="Animated blue ASCII orbital scene" width="300"></a></td>
     <td><a href="assets/jellyfish.png"><img src="assets/jellyfish.gif" alt="Animated glowing ASCII jellyfish with trailing tentacles" width="300"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Galaxy</strong></td>
+    <td align="center"><strong>Lotus</strong></td>
+  </tr>
+  <tr>
     <td><a href="assets/galaxy.png"><img src="assets/galaxy.gif" alt="Animated colorful spiral galaxy rendered in ASCII" width="300"></a></td>
+    <td><a href="assets/lotus.png"><img src="assets/lotus.gif" alt="Growing pink lotus flower rendered in bright ASCII characters and numbers" width="300"></a></td>
   </tr>
 </table>
 
-The previews are looping captures from the live animations. The black backgrounds and brighter characters are designed to keep every detail crisp and visible.
+The previews are looping captures from the live animations. Pure-black backgrounds, enlarged subjects, and crisp neon characters keep the detail clear.
 
 ## 🚀 Installation
 
@@ -64,6 +70,7 @@ Run one of these from the repository root:
 python 01_orbital/orbital.py
 python 02_jellyfish/jellyfish.py
 python 03_galaxy/galaxy.py
+python 04_lotus/lotus.py
 ```
 
 ## ⌨️ Controls
@@ -80,6 +87,7 @@ python 03_galaxy/galaxy.py
 ├── 01_orbital/
 ├── 02_jellyfish/
 ├── 03_galaxy/
+├── 04_lotus/
 ├── assets/       # README preview screenshots
 ├── requirements.txt
 └── README.md

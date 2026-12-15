@@ -9,14 +9,14 @@ import pygame
 
 
 W, H = 960, 760
-FONT_SIZE = 13
+FONT_SIZE = 15
 FPS = 60
 DURATION = 16.0
 BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
 
 
-def make_stars(count=9000):
+def make_stars(count=18000):
     rng = np.random.default_rng(314159)
     arm = rng.integers(0, 4, count)
     radius = rng.random(count) ** 0.68
@@ -40,6 +40,7 @@ def main():
     font = pygame.font.SysFont(
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
+        bold=True,
     )
     cw, ch = font.size("M")
     cols, rows = W // cw, H // ch
@@ -72,8 +73,8 @@ def main():
 
         radius = np.sqrt(stars[:, 0] ** 2 + stars[:, 2] ** 2)
         perspective = 1.0 / np.maximum(3.8 - z, 1.4)
-        sx = ((W * 0.50 + x * perspective * 410) / cw).astype(int)
-        sy = ((H * 0.50 - y * perspective * 410) / ch).astype(int)
+        sx = ((W * 0.50 + x * perspective * 850) / cw).astype(int)
+        sy = ((H * 0.50 - y * perspective * 850) / ch).astype(int)
 
         light = np.clip(
             0.48
@@ -94,6 +95,8 @@ def main():
         for cell, star_index, brightness in zip(unique, selected, light[selected]):
             row, col = divmod(int(cell), cols)
             char = RAMP[min(int(brightness * (len(RAMP) - 1)), len(RAMP) - 1)]
+            if star_index % 7 == 0:
+                char = str(star_index % 10)
             if warmth[star_index] > 0.82:
                 color = (255, int(175 + 80 * brightness), 205)
             else:
@@ -115,7 +118,7 @@ def main():
             )
 
         screen.blits(blits, doreturn=False)
-        small = pygame.transform.smoothscale(screen, (W // 8, H // 8))
+        small = pygame.transform.smoothscale(screen, (W // 4, H // 4))
         screen.blit(
             pygame.transform.smoothscale(small, (W, H)),
             (0, 0),
