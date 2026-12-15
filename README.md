@@ -1,4 +1,8 @@
-# ✨ code-art
+# ✨ CODE ART
+
+> **Procedural worlds. Pure black canvas. Electric color.**
+
+Original Python generative art, rendered in bold, high-contrast ASCII. Each scene is built from thousands of animated points and bright character gradients.
 
 ## ✨ Gallery
 
@@ -17,7 +21,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   </tr>
 </table>
 
-An evolving collection of original animated ASCII art made with Python, NumPy, and Pygame. Each piece turns procedural shapes into glowing characters and color.
+The previews are looping captures from the live animations. The black backgrounds and brighter characters are designed to keep every detail crisp and visible.
 
 ## 🚀 Installation
 

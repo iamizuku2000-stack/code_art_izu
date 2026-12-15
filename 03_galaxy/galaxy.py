@@ -9,14 +9,14 @@ import pygame
 
 
 W, H = 960, 760
-FONT_SIZE = 11
+FONT_SIZE = 13
 FPS = 60
 DURATION = 16.0
-BG = (1, 3, 12)
+BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
 
 
-def make_stars(count=6500):
+def make_stars(count=9000):
     rng = np.random.default_rng(314159)
     arm = rng.integers(0, 4, count)
     radius = rng.random(count) ** 0.68
@@ -72,14 +72,14 @@ def main():
 
         radius = np.sqrt(stars[:, 0] ** 2 + stars[:, 2] ** 2)
         perspective = 1.0 / np.maximum(3.8 - z, 1.4)
-        sx = ((W * 0.50 + x * perspective * 250) / cw).astype(int)
-        sy = ((H * 0.50 - y * perspective * 250) / ch).astype(int)
+        sx = ((W * 0.50 + x * perspective * 410) / cw).astype(int)
+        sy = ((H * 0.50 - y * perspective * 410) / ch).astype(int)
 
         light = np.clip(
-            0.30
-            + 0.55 * (1.0 - radius)
-            + 0.18 * np.sin(elapsed * 2.0 + radius * 12.0),
-            0.05,
+            0.48
+            + 0.43 * (1.0 - radius)
+            + 0.14 * np.sin(elapsed * 2.0 + radius * 12.0),
+            0.24,
             1.0,
         )
 
@@ -95,11 +95,11 @@ def main():
             row, col = divmod(int(cell), cols)
             char = RAMP[min(int(brightness * (len(RAMP) - 1)), len(RAMP) - 1)]
             if warmth[star_index] > 0.82:
-                color = (255, int(155 + 70 * brightness), 180)
+                color = (255, int(175 + 80 * brightness), 205)
             else:
                 color = (
-                    int(100 + 155 * brightness),
-                    int(130 + 125 * brightness),
+                    int(145 + 110 * brightness),
+                    int(175 + 80 * brightness),
                     255,
                 )
             blits.append((font.render(char, True, color), (col * cw, row * ch)))

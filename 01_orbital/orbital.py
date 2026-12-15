@@ -10,10 +10,10 @@ import pygame
 
 
 W, H = 960, 760
-FONT_SIZE = 11
+FONT_SIZE = 13
 FPS = 60
 DURATION = 12.0
-BG = (4, 7, 16)
+BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
 
 
@@ -50,7 +50,7 @@ def main():
     font = pygame.font.SysFont(
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
-        bold=False,
+        bold=True,
     )
     cw, ch = font.size("M")
     cols, rows = W // cw, H // ch
@@ -77,8 +77,8 @@ def main():
 
         depth = rotated[:, 2]
         perspective = 1.0 / np.maximum(2.8 - depth, 0.8)
-        sx = ((rotated[:, 0] * perspective * 270 + W * 0.5) / cw).astype(int)
-        sy = ((H * 0.48 - rotated[:, 1] * perspective * 270) / ch).astype(int)
+        sx = ((rotated[:, 0] * perspective * 405 + W * 0.5) / cw).astype(int)
+        sy = ((H * 0.48 - rotated[:, 1] * perspective * 405) / ch).astype(int)
 
         visible = (
             (sx >= 0)
@@ -107,9 +107,9 @@ def main():
         for row, col, char, light in zip(rr, cc, chars, luminosity):
             if char == " ":
                 continue
-            blue = int(150 + 105 * light)
-            green = int(70 + 145 * light)
-            red = int(30 + 90 * (1.0 - light))
+            blue = int(180 + 75 * light)
+            green = int(100 + 155 * light)
+            red = int(35 + 100 * (1.0 - light))
             surface = font.render(char, True, (red, green, blue))
             blits.append((surface, (int(col * cw), int(row * ch))))
 
