@@ -13,6 +13,7 @@ FONT_SIZE = 16
 FPS = 60
 BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
+CAMERA_ORBIT_SECONDS = 36.0
 PLANETS = (
     ("MERCURY", 132, 0.45, 0.9, (175, 173, 165), 1.3),
     ("VENUS", 186, 2.20, 0.65, (245, 183, 105), 2.0),
@@ -67,15 +68,28 @@ def main():
             screen.set_at((int(x), int(y)), color)
 
         center = (W // 2, int(H * 0.53))
+        camera_azimuth = elapsed * (2 * math.pi / CAMERA_ORBIT_SECONDS)
+        camera_elevation = 0.38 + 0.08 * math.sin(elapsed * 0.19)
+        camera_distance = 1680 + 65 * math.sin(elapsed * 0.15)
+        camera_lens = 1450
+        camera_cos = math.cos(camera_azimuth)
+        camera_sin = math.sin(camera_azimuth)
+
+        def project(world_x, world_z):
+            camera_x = world_x * camera_cos - world_z * camera_sin
+            camera_depth = world_x * camera_sin + world_z * camera_cos
+            depth = camera_depth * math.cos(camera_elevation)
+            scale = camera_lens / (camera_distance - depth)
+            px = center[0] + camera_x * scale
+            py = center[1] - camera_depth * math.sin(camera_elevation) * scale
+            return int(px), int(py)
+
         for name, orbit, phase, speed, color, radius in PLANETS:
-            orbit_px = orbit
-            orbit_rect = pygame.Rect(
-                center[0] - int(orbit_px),
-                center[1] - int(orbit_px * 0.27),
-                int(orbit_px * 2),
-                int(orbit_px * 0.54),
-            )
-            pygame.draw.ellipse(screen, (23, 38, 58), orbit_rect, 1)
+            orbit_points = [
+                project(orbit * math.cos(angle), orbit * math.sin(angle))
+                for angle in np.linspace(0, 2 * math.pi, 160)
+            ]
+            pygame.draw.lines(screen, (23, 38, 58), True, orbit_points, 1)
 
         # A luminous, cell-shaded sun anchors the orbital paths.
         sun_col, sun_row = center[0] // cw, center[1] // ch
@@ -95,9 +109,7 @@ def main():
 
         for index, (name, orbit, phase, speed, color, radius) in enumerate(PLANETS):
             angle = phase + elapsed * speed
-            orbit_px = orbit
-            px = center[0] + math.cos(angle) * orbit_px
-            py = center[1] + math.sin(angle) * orbit_px * 0.27
+            px, py = project(orbit * math.cos(angle), orbit * math.sin(angle))
             col, row = int(px / cw), int(py / ch)
             for dy in range(-int(radius) - 1, int(radius) + 2):
                 for dx in range(-int(radius) - 1, int(radius) + 2):

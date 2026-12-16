@@ -11,11 +11,11 @@ import pygame
 W, H = 960, 760
 FONT_SIZE = 16
 FPS = 60
-DURATION = 14.0
+DURATION = 24.0
 BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
 DIGITS = np.array(list("0123456789"))
-PETAL_COUNT = 27
+PETAL_COUNT = 18
 GLYPHS = {}
 
 
@@ -27,14 +27,14 @@ def smoothstep(start, end, value):
 def build_geometry():
     petals = []
     u_grid, v_grid = np.meshgrid(
-        np.linspace(0.012, 1.0, 68),
-        np.linspace(-1.0, 1.0, 27),
+        np.linspace(0.012, 1.0, 72),
+        np.linspace(-1.0, 1.0, 25),
         indexing="ij",
     )
     layers = (
-        (7, 1.16, 0.37, 0.00),
-        (9, 0.93, 0.30, math.pi / 9),
-        (11, 0.69, 0.23, math.pi / 11),
+        (6, 1.12, 0.43, 0.00),
+        (7, 0.91, 0.35, math.pi / 7),
+        (5, 0.67, 0.27, math.pi / 5),
     )
     for tier, (count, length, width, phase) in enumerate(layers):
         for index in range(count):
@@ -82,9 +82,9 @@ def glyph(font, character, color):
 
 def draw_scene(screen, font, geometry, elapsed):
     petal_data, leaf_data, pollen_data = geometry
-    growth = float(smoothstep(0.0, 4.5, elapsed))
-    opening = float(smoothstep(2.1, 6.6, elapsed))
-    opening *= 1.0 - float(smoothstep(11.5, 14.0, elapsed))
+    growth = float(smoothstep(0.0, 7.0, elapsed))
+    opening = float(smoothstep(3.0, 10.0, elapsed))
+    opening *= 1.0 - float(smoothstep(19.0, 24.0, elapsed))
     stem_height = 1.72 * growth
 
     u, v, theta, length, width, tier, petal_ids = petal_data
@@ -105,7 +105,10 @@ def draw_scene(screen, font, geometry, elapsed):
         [[255, 226, 207], [255, 231, 211], [255, 241, 197]], dtype=np.float32
     )[tier]
     petal_colors = base * (1.0 - u[:, None] * 0.75) + tips * (u[:, None] * 0.75)
-    petal_colors *= (0.78 + 0.22 * (1.0 - np.abs(v)))[:, None]
+    vein_shading = 0.84 + 0.16 * np.cos(v * 4.0 + u * 5.0)
+    petal_colors *= (
+        (0.78 + 0.22 * (1.0 - np.abs(v))) * vein_shading
+    )[:, None]
 
     leaf_theta, leaf_rho, leaf_ids = leaf_data
     leaf_radius = growth * 1.12 * leaf_rho
@@ -174,13 +177,19 @@ def draw_scene(screen, font, geometry, elapsed):
         (petal_ids, leaf_ids, stem_ids, pollen_ids, ring_ids)
     )
 
-    turn = elapsed * 0.075
-    cos_turn, sin_turn = math.cos(turn), math.sin(turn)
-    x = points[:, 0] * cos_turn - points[:, 2] * sin_turn
-    depth = points[:, 0] * sin_turn + points[:, 2] * cos_turn
-    perspective = 760.0 / np.maximum(4.4 - depth, 1.2)
-    screen_x = W * 0.5 + x * 280.0
-    screen_y = H * 0.72 - (points[:, 1] * 0.55 + depth * 0.55) * 280.0
+    camera_azimuth = elapsed * (2 * math.pi / DURATION)
+    camera_pitch = -0.78 + 0.08 * math.sin(camera_azimuth)
+    camera_distance = 4.8 + 0.14 * math.sin(camera_azimuth)
+    cos_azimuth, sin_azimuth = math.cos(camera_azimuth), math.sin(camera_azimuth)
+    cos_pitch, sin_pitch = math.cos(camera_pitch), math.sin(camera_pitch)
+    camera_x = points[:, 0] * cos_azimuth - points[:, 2] * sin_azimuth
+    camera_depth = points[:, 0] * sin_azimuth + points[:, 2] * cos_azimuth
+    camera_y = points[:, 1] * cos_pitch - camera_depth * sin_pitch
+    camera_depth = points[:, 1] * sin_pitch + camera_depth * cos_pitch
+    focal_length = 1020.0
+    perspective = focal_length / np.maximum(camera_distance - camera_depth, 1.2)
+    screen_x = W * 0.5 + camera_x * perspective
+    screen_y = H * 0.72 - camera_y * perspective
     cell_x = (screen_x / font.size("M")[0]).astype(int)
     cell_y = (screen_y / font.get_linesize()).astype(int)
     cell_width = W // font.size("M")[0]
@@ -192,7 +201,7 @@ def draw_scene(screen, font, geometry, elapsed):
         & (cell_y < cell_height)
     )
     ids = cell_y[visible] * cell_width + cell_x[visible]
-    order = np.argsort(-depth[visible], kind="stable")
+    order = np.argsort(-camera_depth[visible], kind="stable")
     unique_cells, first = np.unique(ids[order], return_index=True)
     selected = np.flatnonzero(visible)[order[first]]
 
@@ -225,14 +234,6 @@ def draw_scene(screen, font, geometry, elapsed):
             )
         )
     screen.blits(blits, doreturn=False)
-    glow = pygame.transform.smoothscale(screen, (W // 4, H // 4))
-    screen.blit(
-        pygame.transform.smoothscale(glow, (W, H)),
-        (0, 0),
-        special_flags=pygame.BLEND_ADD,
-    )
-
-
 def main():
     pygame.init()
     screen = pygame.display.set_mode((W, H))

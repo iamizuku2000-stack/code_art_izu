@@ -16,25 +16,47 @@ BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
 
 
-def make_stars(count=2600):
+def make_stars():
     rng = np.random.default_rng(314159)
-    arm = rng.integers(0, 3, count)
-    radius = rng.uniform(0.08, 1.0, count)
-    in_arm = rng.random(count) < 0.90
-    angle = arm * (2 * math.pi / 3) + radius * 6.2
-    angle += rng.normal(0.0, 0.005 + 0.012 * radius, count)
-    angle = np.where(in_arm, angle, rng.uniform(0, 2 * math.pi, count))
-    bulge = rng.random(count) < 0.12
-    radius = np.where(bulge, rng.random(count) ** 2 * 0.22, radius)
-    height = rng.normal(0.0, 0.018 + 0.055 * radius, count)
-    warmth = rng.random(count)
-    return np.column_stack(
-        (
-            radius * np.cos(angle),
-            height,
-            radius * np.sin(angle),
+    arm_points = []
+    for arm in range(3):
+        radius = np.linspace(0.10, 1.0, 520)
+        angle = arm * (2 * math.pi / 3) + 1.05 * np.log(radius + 0.12)
+        angle += rng.normal(0.0, 0.004 + radius * 0.010, radius.size)
+        arm_points.append(
+            np.column_stack(
+                (
+                    radius * np.cos(angle),
+                    rng.normal(0.0, 0.016 + 0.025 * radius, radius.size),
+                    radius * np.sin(angle),
+                )
+            )
         )
-    ), warmth
+
+    field_count = 260
+    field_radius = np.sqrt(rng.random(field_count))
+    field_angle = rng.uniform(0, 2 * math.pi, field_count)
+    field = np.column_stack(
+        (
+            field_radius * np.cos(field_angle),
+            rng.normal(0.0, 0.025 + 0.035 * field_radius, field_count),
+            field_radius * np.sin(field_angle),
+        )
+    )
+
+    core_count = 420
+    core_radius = rng.random(core_count) ** 2 * 0.20
+    core_angle = rng.uniform(0, 2 * math.pi, core_count)
+    core = np.column_stack(
+        (
+            core_radius * np.cos(core_angle),
+            rng.normal(0.0, 0.045, core_count),
+            core_radius * np.sin(core_angle),
+        )
+    )
+    stars = np.concatenate((*arm_points, field, core))
+    warmth = rng.random(stars.shape[0])
+    return stars, warmth
 
 
 def main():
@@ -65,20 +87,22 @@ def main():
                     start = time.perf_counter()
 
         elapsed = (time.perf_counter() - start) % DURATION
-        yaw = elapsed * 0.055
-        tilt = -1.16 + 0.018 * math.sin(elapsed * 0.18)
+        camera_azimuth = elapsed * (2 * math.pi / DURATION)
+        camera_tilt = -1.08 + 0.10 * math.sin(elapsed * 2 * math.pi / DURATION)
+        camera_distance = 3.8 + 0.16 * math.sin(elapsed * 2 * math.pi / DURATION)
+        camera_lens = 1320 * (1.0 + 0.035 * math.sin(elapsed * 2 * math.pi / DURATION))
 
-        cy, sy = math.cos(yaw), math.sin(yaw)
-        ct, st = math.cos(tilt), math.sin(tilt)
+        cy, sy = math.cos(camera_azimuth), math.sin(camera_azimuth)
+        ct, st = math.cos(camera_tilt), math.sin(camera_tilt)
         x = stars[:, 0] * cy - stars[:, 2] * sy
         z = stars[:, 0] * sy + stars[:, 2] * cy
         y = stars[:, 1] * ct - z * st
         z = stars[:, 1] * st + z * ct
 
         radius = np.sqrt(stars[:, 0] ** 2 + stars[:, 2] ** 2)
-        perspective = 1.0 / np.maximum(3.8 - z, 1.4)
-        sx = ((W * 0.50 + x * perspective * 1050) / cw).astype(int)
-        sy = ((H * 0.50 - y * perspective * 1050) / ch).astype(int)
+        perspective = camera_lens / np.maximum(camera_distance - z, 1.4)
+        sx = ((W * 0.50 + x * perspective) / cw).astype(int)
+        sy = ((H * 0.50 - y * perspective) / ch).astype(int)
 
         light = np.clip(
             0.30
@@ -122,12 +146,6 @@ def main():
             )
 
         screen.blits(blits, doreturn=False)
-        small = pygame.transform.smoothscale(screen, (W // 4, H // 4))
-        screen.blit(
-            pygame.transform.smoothscale(small, (W, H)),
-            (0, 0),
-            special_flags=pygame.BLEND_ADD,
-        )
         pygame.display.flip()
         clock.tick(FPS)
 

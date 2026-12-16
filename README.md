@@ -10,16 +10,16 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
 
 <table>
   <tr>
-    <td align="center"><strong>Orbital</strong></td>
-    <td align="center"><strong>Jellyfish</strong></td>
+    <td align="center"><strong>Orbital</strong><br><sub>Shaded planets follow their paths</sub></td>
+    <td align="center"><strong>Jellyfish</strong><br><sub>A pulsing bell drifts with flowing tentacles</sub></td>
   </tr>
   <tr>
     <td><a href="assets/orbital.png"><img src="assets/orbital.gif" alt="Animated blue ASCII orbital scene" width="300"></a></td>
     <td><a href="assets/jellyfish.png"><img src="assets/jellyfish.gif" alt="Animated glowing ASCII jellyfish with trailing tentacles" width="300"></a></td>
   </tr>
   <tr>
-    <td align="center"><strong>Galaxy</strong></td>
-    <td align="center"><strong>Lotus</strong></td>
+    <td align="center"><strong>Galaxy</strong><br><sub>Three spiral arms rotate around a bright core</sub></td>
+    <td align="center"><strong>Lotus</strong><br><sub>A bud grows, blooms, and rests on a lily pad</sub></td>
   </tr>
   <tr>
     <td><a href="assets/galaxy.png"><img src="assets/galaxy.gif" alt="Animated colorful spiral galaxy rendered in ASCII" width="300"></a></td>
@@ -27,7 +27,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   </tr>
 </table>
 
-The previews are looping captures from the live animations. Pure-black backgrounds, enlarged subjects, and crisp character shading keep the details clear.
+The previews are looping captures from the live animations. Each scene gets a smooth 3D camera orbit with gentle changes in angle and distance, so you can see the subject from different sides. Pure-black backgrounds and crisp character shading keep the details clear.
 
 ## 🚀 Installation
 

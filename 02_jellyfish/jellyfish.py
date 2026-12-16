@@ -11,7 +11,7 @@ import pygame
 W, H = 960, 760
 FONT_SIZE = 15
 FPS = 60
-DURATION = 14.0
+DURATION = 24.0
 BG = (0, 0, 0)
 RAMP = " .:-=+*#%@"
 
@@ -75,25 +75,41 @@ def main():
                 if event.key == pygame.K_SPACE:
                     start = time.perf_counter()
 
-        elapsed = time.perf_counter() - start
+        elapsed = (time.perf_counter() - start) % DURATION
         pulse_phase = elapsed * 1.35
-        pulse = 0.92 + 0.08 * (0.5 + 0.5 * math.sin(pulse_phase))
+        pulse = 0.82 + 0.18 * (0.5 + 0.5 * math.sin(pulse_phase))
         drift = 0.12 * math.sin(elapsed * 0.22)
         swim_y = 0.10 * math.sin(elapsed * 0.45)
+        camera_yaw = elapsed * (2 * math.pi / DURATION)
+        camera_pitch = -0.18 + 0.10 * math.sin(elapsed * 2 * math.pi / DURATION)
+        camera_distance = 4.0 + 0.13 * math.sin(elapsed * 2 * math.pi / DURATION)
+        yaw_cos, yaw_sin = math.cos(camera_yaw), math.sin(camera_yaw)
+        pitch_cos, pitch_sin = math.cos(camera_pitch), math.sin(camera_pitch)
 
         bell_x = bell[:, 0] * pulse + drift
-        bell_y = bell[:, 1] * (0.94 + 0.06 * pulse) + swim_y
+        bell_y = bell[:, 1] * (0.88 + 0.12 * pulse) + swim_y
         bell_z = bell[:, 2] * pulse
-        sx = ((W * 0.5 + bell_x * 300) / cw).astype(int)
-        sy = ((H * 0.42 - bell_y * 300) / ch).astype(int)
+        bell_camera_x = bell_x * yaw_cos - bell_z * yaw_sin
+        bell_depth = bell_x * yaw_sin + bell_z * yaw_cos
+        bell_camera_y = bell_y * pitch_cos - bell_depth * pitch_sin
+        bell_depth = bell_y * pitch_sin + bell_depth * pitch_cos
+        bell_scale = 1050 / np.maximum(camera_distance - bell_depth, 1.0)
+        sx = ((W * 0.5 + bell_camera_x * bell_scale) / cw).astype(int)
+        sy = ((H * 0.43 - bell_camera_y * bell_scale) / ch).astype(int)
 
         _, progress, angle, radius, length, phase = tentacles
         wave = 0.12 * np.sin(progress * 5.2 - elapsed * 1.7 + phase)
         wave += 0.035 * np.sin(progress * 11.0 + elapsed + phase * 1.7)
         tx = drift + (radius + wave * progress) * np.cos(angle)
+        tz = (radius + wave * progress) * np.sin(angle)
         ty = -0.02 - progress * length + 0.05 * np.sin(elapsed * 0.7 + phase)
-        tsx = ((W * 0.5 + tx * 300) / cw).astype(int)
-        tsy = ((H * 0.42 - ty * 300) / ch).astype(int)
+        tentacle_camera_x = tx * yaw_cos - tz * yaw_sin
+        tentacle_depth = tx * yaw_sin + tz * yaw_cos
+        tentacle_camera_y = ty * pitch_cos - tentacle_depth * pitch_sin
+        tentacle_depth = ty * pitch_sin + tentacle_depth * pitch_cos
+        tentacle_scale = 1050 / np.maximum(camera_distance - tentacle_depth, 1.0)
+        tsx = ((W * 0.5 + tentacle_camera_x * tentacle_scale) / cw).astype(int)
+        tsy = ((H * 0.43 - tentacle_camera_y * tentacle_scale) / ch).astype(int)
 
         screen.fill(BG)
         blits = []
@@ -106,7 +122,7 @@ def main():
 
         visible = (sx >= 0) & (sx < cols) & (sy >= 0) & (sy < rows)
         ids = sy[visible] * cols + sx[visible]
-        order = np.argsort(-bell_z[visible], kind="stable")
+        order = np.argsort(-bell_depth[visible], kind="stable")
         cells, first = np.unique(ids[order], return_index=True)
         selected = np.flatnonzero(visible)[order[first]]
         for cell, particle in zip(cells, selected):
@@ -133,12 +149,6 @@ def main():
         label = "PELAGIC  /  004"
         screen.blit(small_font.render(label, True, (110, 150, 195)), (26, 22))
         screen.blits(blits, doreturn=False)
-        glow = pygame.transform.smoothscale(screen, (W // 4, H // 4))
-        screen.blit(
-            pygame.transform.smoothscale(glow, (W, H)),
-            (0, 0),
-            special_flags=pygame.BLEND_ADD,
-        )
         pygame.display.flip()
         clock.tick(FPS)
 
