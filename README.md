@@ -27,7 +27,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   </tr>
 </table>
 
-The previews are looping captures from the live animations. Each scene uses slow, smooth 3D camera movement so you can see the subject from different sides. Orbit takes a 72-second pass from the Sun, past each planet, through two top-to-bottom camera sweeps, and back to a wide view. Pure-black backgrounds and crisp character shading keep the details clear.
+The previews are looping captures from the live animations. Each scene uses slow, smooth 3D camera movement so you can see the subject from different sides. Orbit pulls away from the Sun, passes each numbered planet through two top-to-bottom camera sweeps, then keeps circling the full system without pausing. Pure-black backgrounds and crisp character shading keep the details clear.
 
 ## 🚀 Installation
 
