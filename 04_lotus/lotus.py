@@ -1,3 +1,4 @@
+# Watermark ID: @iamizuku2000-stack
 import math
 import os
 import time
@@ -17,6 +18,7 @@ RAMP = " .,:;irsXA253hMHGS#9B&@"
 ANIMATION_SPEED = 0.5
 DIGITS = np.array(list("0123456789"))
 PETAL_COUNT = 18
+WATERMARK = "@iamizuku2000-stack"
 GLYPHS = {}
 
 
@@ -92,7 +94,7 @@ def frontmost_cells(cell_ids, depths, point_indices, cell_count):
     return cells, selected_by_cell[cells]
 
 
-def draw_scene(screen, font, geometry, elapsed):
+def draw_scene(screen, font, small_font, geometry, elapsed):
     petal_data, leaf_data, pollen_data = geometry
     growth = float(smoothstep(0.0, 7.0, elapsed))
     opening = float(smoothstep(3.0, 10.0, elapsed))
@@ -246,6 +248,7 @@ def draw_scene(screen, font, geometry, elapsed):
                 ((label_x + index) * font.size("M")[0], (cell_height - 5) * font.get_linesize()),
             )
         )
+    blits.append((glyph(small_font, WATERMARK, (110, 150, 195)), (24, H - 20)))
     screen.blits(blits, doreturn=False)
 def main():
     pygame.init()
@@ -255,6 +258,9 @@ def main():
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
         bold=True,
+    )
+    small_font = pygame.font.SysFont(
+        "consolas,menlo,dejavusansmono,liberationmono,couriernew", 12
     )
     geometry = build_geometry()
     clock = pygame.time.Clock()
@@ -273,7 +279,7 @@ def main():
                     start = time.perf_counter()
 
         elapsed = ((time.perf_counter() - start) * ANIMATION_SPEED) % DURATION
-        draw_scene(screen, font, geometry, elapsed)
+        draw_scene(screen, font, small_font, geometry, elapsed)
         pygame.display.flip()
         clock.tick(FPS)
 

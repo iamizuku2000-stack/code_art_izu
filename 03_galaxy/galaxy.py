@@ -1,3 +1,4 @@
+# Watermark ID: @iamizuku2000-stack
 import math
 import os
 import time
@@ -15,6 +16,7 @@ DURATION = 16.0
 BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
 ANIMATION_SPEED = 0.5
+WATERMARK = "@iamizuku2000-stack"
 GLYPHS = {}
 
 
@@ -87,6 +89,9 @@ def main():
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
         bold=True,
+    )
+    small_font = pygame.font.SysFont(
+        "consolas,menlo,dejavusansmono,liberationmono,couriernew", 12
     )
     cw, ch = font.size("M")
     cols, rows = W // cw, H // ch
@@ -164,6 +169,7 @@ def main():
                     ((start_x + i) * cw, (rows - 3) * ch),
                 )
             )
+        blits.append((glyph(small_font, WATERMARK, (110, 150, 195)), (26, H - 20)))
 
         screen.blits(blits, doreturn=False)
         pygame.display.flip()

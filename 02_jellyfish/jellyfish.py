@@ -1,3 +1,4 @@
+# Watermark ID: @iamizuku2000-stack
 import math
 import os
 import time
@@ -15,6 +16,7 @@ DURATION = 24.0
 BG = (0, 0, 0)
 RAMP = " .:-=+*#%@"
 ANIMATION_SPEED = 0.5
+WATERMARK = "@iamizuku2000-stack"
 GLYPHS = {}
 
 
@@ -183,6 +185,7 @@ def main():
         label = "PELAGIC  /  004"
         screen.blit(glyph(small_font, label, (110, 150, 195)), (26, 22))
         screen.blits(blits, doreturn=False)
+        screen.blit(glyph(small_font, WATERMARK, (110, 150, 195)), (26, H - 20))
         pygame.display.flip()
         clock.tick(FPS)
 

@@ -1,3 +1,4 @@
+# Watermark ID: @iamizuku2000-stack
 import math
 import os
 import time
@@ -18,6 +19,7 @@ ANIMATION_SPEED = 0.5
 CAMERA_ORBIT_SECONDS = 36.0
 CAMERA_PLANET_TOUR_START = 5.5
 CAMERA_PLANET_TOUR_END = 28.0
+WATERMARK = "@iamizuku2000-stack"
 GLYPHS = {}
 PLANETS = (
     ("MERCURY", 132, 0.45, 0.9, (175, 173, 165), 2.2),
@@ -259,6 +261,7 @@ def main():
         title = "SOLAR SYSTEM  /  01"
         screen.blit(glyph(small_font, title, (135, 174, 218)), (26, 22))
         screen.blit(glyph(small_font, f"CAMERA TOUR   /   {focus_label}", (94, 160, 205)), (26, H - 36))
+        screen.blit(glyph(small_font, WATERMARK, (110, 150, 195)), (26, H - 20))
         pygame.display.flip()
         clock.tick(FPS)
 

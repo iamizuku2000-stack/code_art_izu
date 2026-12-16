@@ -21,7 +21,7 @@ python -m pip install -r requirements.txt
 python 01_orbital/orbital.py
 ```
 
-Each command opens its own animated window. Press **Space** to restart the scene or **Esc** to quit. Run the other scenes with:
+Each command opens its own animated window, watermarked with **@iamizuku2000-stack** in the lower-left corner. Press **Space** to restart the scene or **Esc** to quit. Run the other scenes with:
 
 ```bash
 python 02_jellyfish/jellyfish.py
