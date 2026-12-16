@@ -19,10 +19,29 @@ GLYPHS = {}
 
 
 def glyph(font, character, color):
-    key = (character, color)
+    key = (id(font), character, color)
     if key not in GLYPHS:
         GLYPHS[key] = font.render(character, True, color)
     return GLYPHS[key]
+
+
+def frontmost_cells(cell_ids, depths, point_indices, cell_count):
+    max_depth = np.full(cell_count, -np.inf)
+    np.maximum.at(max_depth, cell_ids, depths)
+    frontmost = depths == max_depth[cell_ids]
+    sentinel = np.iinfo(np.int32).max
+    selected_by_cell = np.full(cell_count, sentinel, dtype=np.int32)
+    np.minimum.at(selected_by_cell, cell_ids[frontmost], point_indices[frontmost])
+    cells = np.flatnonzero(selected_by_cell != sentinel)
+    return cells, selected_by_cell[cells]
+
+
+def first_cells(cell_ids, point_indices, cell_count):
+    sentinel = np.iinfo(np.int32).max
+    first_by_cell = np.full(cell_count, sentinel, dtype=np.int32)
+    np.minimum.at(first_by_cell, cell_ids, point_indices)
+    cells = np.flatnonzero(first_by_cell != sentinel)
+    return cells, first_by_cell[cells]
 
 
 def bell_points(count=10000):
@@ -130,10 +149,11 @@ def main():
                 screen.set_at((sx_star, sy_star), (int(35 * brightness), int(80 * twinkle), int(120 * twinkle)))
 
         visible = (sx >= 0) & (sx < cols) & (sy >= 0) & (sy < rows)
+        visible_indices = np.flatnonzero(visible)
         ids = sy[visible] * cols + sx[visible]
-        order = np.argsort(-bell_depth[visible], kind="stable")
-        cells, first = np.unique(ids[order], return_index=True)
-        selected = np.flatnonzero(visible)[order[first]]
+        cells, selected = frontmost_cells(
+            ids, bell_depth[visible], visible_indices, rows * cols
+        )
         for cell, particle in zip(cells, selected):
             row, col = divmod(int(cell), cols)
             normal_z = math.sqrt(max(0.0, 1.0 - bell_radius[particle] ** 2))
@@ -149,8 +169,9 @@ def main():
 
         tentacle_visible = (tsx >= 0) & (tsx < cols) & (tsy >= 0) & (tsy < rows)
         tentacle_cells = tsy[tentacle_visible] * cols + tsx[tentacle_visible]
-        unique_tentacles, first_tentacle = np.unique(tentacle_cells, return_index=True)
-        tentacle_points_visible = np.flatnonzero(tentacle_visible)[first_tentacle]
+        unique_tentacles, tentacle_points_visible = first_cells(
+            tentacle_cells, np.flatnonzero(tentacle_visible), rows * cols
+        )
         for cell, point in zip(unique_tentacles, tentacle_points_visible):
             row, col = divmod(int(cell), cols)
             progress_value = progress[point]

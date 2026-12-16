@@ -29,7 +29,7 @@ PLANETS = (
 
 
 def glyph(font, character, color):
-    key = (character, color)
+    key = (id(font), character, color)
     if key not in GLYPHS:
         GLYPHS[key] = font.render(character, True, color)
     return GLYPHS[key]

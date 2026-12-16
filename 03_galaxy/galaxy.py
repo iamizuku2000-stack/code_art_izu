@@ -19,10 +19,21 @@ GLYPHS = {}
 
 
 def glyph(font, character, color):
-    key = (character, color)
+    key = (id(font), character, color)
     if key not in GLYPHS:
         GLYPHS[key] = font.render(character, True, color)
     return GLYPHS[key]
+
+
+def frontmost_cells(cell_ids, depths, point_indices, cell_count):
+    max_depth = np.full(cell_count, -np.inf)
+    np.maximum.at(max_depth, cell_ids, depths)
+    frontmost = depths == max_depth[cell_ids]
+    sentinel = np.iinfo(np.int32).max
+    selected_by_cell = np.full(cell_count, sentinel, dtype=np.int32)
+    np.minimum.at(selected_by_cell, cell_ids[frontmost], point_indices[frontmost])
+    cells = np.flatnonzero(selected_by_cell != sentinel)
+    return cells, selected_by_cell[cells]
 
 
 def make_stars():
@@ -125,9 +136,8 @@ def main():
         blits = []
         visible = (sx >= 0) & (sx < cols) & (sy >= 0) & (sy < rows)
         ids = sy[visible] * cols + sx[visible]
-        order = np.argsort(-z[visible], kind="stable")
-        unique, first = np.unique(ids[order], return_index=True)
-        selected = np.flatnonzero(visible)[order[first]]
+        visible_indices = np.flatnonzero(visible)
+        unique, selected = frontmost_cells(ids, z[visible], visible_indices, rows * cols)
 
         for cell, star_index, brightness in zip(unique, selected, light[selected]):
             row, col = divmod(int(cell), cols)

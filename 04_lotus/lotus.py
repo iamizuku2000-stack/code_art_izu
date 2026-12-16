@@ -28,8 +28,8 @@ def smoothstep(start, end, value):
 def build_geometry():
     petals = []
     u_grid, v_grid = np.meshgrid(
-        np.linspace(0.012, 1.0, 72),
-        np.linspace(-1.0, 1.0, 25),
+        np.linspace(0.012, 1.0, 48),
+        np.linspace(-1.0, 1.0, 19),
         indexing="ij",
     )
     layers = (
@@ -81,6 +81,17 @@ def glyph(font, character, color):
     return GLYPHS[key]
 
 
+def frontmost_cells(cell_ids, depths, point_indices, cell_count):
+    max_depth = np.full(cell_count, -np.inf)
+    np.maximum.at(max_depth, cell_ids, depths)
+    frontmost = depths == max_depth[cell_ids]
+    sentinel = np.iinfo(np.int32).max
+    selected_by_cell = np.full(cell_count, sentinel, dtype=np.int32)
+    np.minimum.at(selected_by_cell, cell_ids[frontmost], point_indices[frontmost])
+    cells = np.flatnonzero(selected_by_cell != sentinel)
+    return cells, selected_by_cell[cells]
+
+
 def draw_scene(screen, font, geometry, elapsed):
     petal_data, leaf_data, pollen_data = geometry
     growth = float(smoothstep(0.0, 7.0, elapsed))
@@ -120,7 +131,7 @@ def draw_scene(screen, font, geometry, elapsed):
     leaf_shade = 0.65 + 0.35 * np.cos(leaf_theta * 9.0) ** 2
     leaf_shade *= 0.82 + 0.18 * leaf_rho
     leaf_colors = np.column_stack(
-        (35 + 25 * leaf_shade, 145 + 105 * leaf_shade, 95 + 120 * leaf_shade)
+        (24 + 24 * leaf_shade, 92 + 96 * leaf_shade, 22 + 28 * leaf_shade)
     )
 
     stem_t = np.linspace(0.0, 1.0, 500)
@@ -134,9 +145,9 @@ def draw_scene(screen, font, geometry, elapsed):
     )
     stem_colors = np.column_stack(
         (
-            np.full(stem_t.size, 55),
-            125 + 85 * stem_t,
-            90 + 70 * stem_t,
+            np.full(stem_t.size, 42),
+            105 + 78 * stem_t,
+            42 + 38 * stem_t,
         )
     )
     stem_ids = np.arange(stem_t.size, dtype=np.int32) + 3_000_000
@@ -165,7 +176,7 @@ def draw_scene(screen, font, geometry, elapsed):
             ring_radii * np.sin(ring_angles),
         )
     )
-    ring_colors = np.tile(np.array([[30, 115, 150]], dtype=np.float32), (ring_radii.size, 1))
+    ring_colors = np.tile(np.array([[18, 70, 120]], dtype=np.float32), (ring_radii.size, 1))
     ring_ids = np.arange(ring_radii.size, dtype=np.int32) + 4_000_000
 
     points = np.concatenate(
@@ -179,7 +190,7 @@ def draw_scene(screen, font, geometry, elapsed):
     )
 
     camera_azimuth = elapsed * (2 * math.pi / DURATION)
-    camera_pitch = -0.78 + 0.08 * math.sin(camera_azimuth)
+    camera_pitch = 0.78 + 0.08 * math.sin(camera_azimuth)
     camera_distance = 4.8 + 0.14 * math.sin(camera_azimuth)
     cos_azimuth, sin_azimuth = math.cos(camera_azimuth), math.sin(camera_azimuth)
     cos_pitch, sin_pitch = math.cos(camera_pitch), math.sin(camera_pitch)
@@ -202,9 +213,10 @@ def draw_scene(screen, font, geometry, elapsed):
         & (cell_y < cell_height)
     )
     ids = cell_y[visible] * cell_width + cell_x[visible]
-    order = np.argsort(-camera_depth[visible], kind="stable")
-    unique_cells, first = np.unique(ids[order], return_index=True)
-    selected = np.flatnonzero(visible)[order[first]]
+    visible_indices = np.flatnonzero(visible)
+    unique_cells, selected = frontmost_cells(
+        ids, camera_depth[visible], visible_indices, cell_width * cell_height
+    )
 
     light = np.clip(0.82 + 0.18 * np.sin(points[selected, 1] * 3.0), 0.68, 1.0)
     rgb = np.clip(colors[selected] * light[:, None], 0, 255).astype(np.int32)
