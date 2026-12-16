@@ -14,6 +14,15 @@ FPS = 60
 DURATION = 16.0
 BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
+ANIMATION_SPEED = 0.5
+GLYPHS = {}
+
+
+def glyph(font, character, color):
+    key = (character, color)
+    if key not in GLYPHS:
+        GLYPHS[key] = font.render(character, True, color)
+    return GLYPHS[key]
 
 
 def make_stars():
@@ -86,7 +95,7 @@ def main():
                 if event.key == pygame.K_SPACE:
                     start = time.perf_counter()
 
-        elapsed = (time.perf_counter() - start) % DURATION
+        elapsed = ((time.perf_counter() - start) * ANIMATION_SPEED) % DURATION
         camera_azimuth = elapsed * (2 * math.pi / DURATION)
         camera_tilt = -1.08 + 0.10 * math.sin(elapsed * 2 * math.pi / DURATION)
         camera_distance = 3.8 + 0.16 * math.sin(elapsed * 2 * math.pi / DURATION)
@@ -133,14 +142,15 @@ def main():
                     int(175 + 80 * brightness),
                     255,
                 )
-            blits.append((font.render(char, True, color), (col * cw, row * ch)))
+            color = tuple((channel // 8) * 8 for channel in color)
+            blits.append((glyph(font, char, color), (col * cw, row * ch)))
 
         label = "G A L A X Y"
         start_x = cols // 2 - len(label) // 2
         for i, char in enumerate(label):
             blits.append(
                 (
-                    font.render(char, True, (220, 225, 255)),
+                    glyph(font, char, (220, 225, 255)),
                     ((start_x + i) * cw, (rows - 3) * ch),
                 )
             )

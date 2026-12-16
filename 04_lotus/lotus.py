@@ -14,6 +14,7 @@ FPS = 60
 DURATION = 24.0
 BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
+ANIMATION_SPEED = 0.5
 DIGITS = np.array(list("0123456789"))
 PETAL_COUNT = 18
 GLYPHS = {}
@@ -259,7 +260,7 @@ def main():
                 if event.key == pygame.K_SPACE:
                     start = time.perf_counter()
 
-        elapsed = (time.perf_counter() - start) % DURATION
+        elapsed = ((time.perf_counter() - start) * ANIMATION_SPEED) % DURATION
         draw_scene(screen, font, geometry, elapsed)
         pygame.display.flip()
         clock.tick(FPS)

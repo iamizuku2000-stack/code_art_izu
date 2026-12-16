@@ -10,7 +10,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
 
 <table>
   <tr>
-    <td align="center"><strong>Orbital</strong><br><sub>Shaded planets follow their paths</sub></td>
+    <td align="center"><strong>Orbital</strong><br><sub>Twinkling stars and a two-pass planetary fly-through</sub></td>
     <td align="center"><strong>Jellyfish</strong><br><sub>A pulsing bell drifts with flowing tentacles</sub></td>
   </tr>
   <tr>
@@ -27,7 +27,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   </tr>
 </table>
 
-The previews are looping captures from the live animations. Each scene gets a smooth 3D camera orbit with gentle changes in angle and distance, so you can see the subject from different sides. Pure-black backgrounds and crisp character shading keep the details clear.
+The previews are looping captures from the live animations. Each scene uses slow, smooth 3D camera movement so you can see the subject from different sides. Orbit takes a 72-second pass from the Sun, past each planet, through two top-to-bottom camera sweeps, and back to a wide view. Pure-black backgrounds and crisp character shading keep the details clear.
 
 ## 🚀 Installation
 

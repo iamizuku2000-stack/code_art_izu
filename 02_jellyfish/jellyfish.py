@@ -14,6 +14,15 @@ FPS = 60
 DURATION = 24.0
 BG = (0, 0, 0)
 RAMP = " .:-=+*#%@"
+ANIMATION_SPEED = 0.5
+GLYPHS = {}
+
+
+def glyph(font, character, color):
+    key = (character, color)
+    if key not in GLYPHS:
+        GLYPHS[key] = font.render(character, True, color)
+    return GLYPHS[key]
 
 
 def bell_points(count=10000):
@@ -75,7 +84,7 @@ def main():
                 if event.key == pygame.K_SPACE:
                     start = time.perf_counter()
 
-        elapsed = (time.perf_counter() - start) % DURATION
+        elapsed = ((time.perf_counter() - start) * ANIMATION_SPEED) % DURATION
         pulse_phase = elapsed * 1.35
         pulse = 0.82 + 0.18 * (0.5 + 0.5 * math.sin(pulse_phase))
         drift = 0.12 * math.sin(elapsed * 0.22)
@@ -132,8 +141,11 @@ def main():
             char = RAMP[int(light * (len(RAMP) - 1))]
             if particle % 13 == 0:
                 char = str(particle % 10)
-            color = (int(100 + 155 * light), int(105 + 115 * light), 255)
-            blits.append((font.render(char, True, color), (col * cw, row * ch)))
+            color = tuple(
+                (channel // 8) * 8
+                for channel in (int(100 + 155 * light), int(105 + 115 * light), 255)
+            )
+            blits.append((glyph(font, char, color), (col * cw, row * ch)))
 
         tentacle_visible = (tsx >= 0) & (tsx < cols) & (tsy >= 0) & (tsy < rows)
         tentacle_cells = tsy[tentacle_visible] * cols + tsx[tentacle_visible]
@@ -144,10 +156,11 @@ def main():
             progress_value = progress[point]
             color = (35, int(145 + 100 * progress_value), 255)
             char = "1" if point % 11 == 0 else (":" if progress_value < 0.45 else ".")
-            blits.append((font.render(char, True, color), (col * cw, row * ch)))
+            color = tuple((channel // 8) * 8 for channel in color)
+            blits.append((glyph(font, char, color), (col * cw, row * ch)))
 
         label = "PELAGIC  /  004"
-        screen.blit(small_font.render(label, True, (110, 150, 195)), (26, 22))
+        screen.blit(glyph(small_font, label, (110, 150, 195)), (26, 22))
         screen.blits(blits, doreturn=False)
         pygame.display.flip()
         clock.tick(FPS)
