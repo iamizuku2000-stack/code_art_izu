@@ -1,6 +1,5 @@
 import math
 import os
-import sys
 import time
 
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
@@ -12,52 +11,43 @@ import pygame
 W, H = 960, 760
 FONT_SIZE = 16
 FPS = 60
-DURATION = 12.0
 BG = (0, 0, 0)
 RAMP = " .,:;irsXA253hMHGS#9B&@"
+PLANETS = (
+    ("MERCURY", 132, 0.45, 0.9, (175, 173, 165), 1.3),
+    ("VENUS", 186, 2.20, 0.65, (245, 183, 105), 2.0),
+    ("EARTH", 244, 4.25, 0.48, (75, 156, 255), 2.2),
+    ("MARS", 300, 1.35, 0.36, (255, 104, 78), 1.8),
+    ("JUPITER", 358, 3.55, 0.22, (238, 186, 128), 3.6),
+    ("SATURN", 416, 5.35, 0.16, (242, 219, 158), 3.0),
+)
 
 
-def particles(count=14000):
+def make_stars(count=260):
     rng = np.random.default_rng(2026)
-    arm = rng.integers(0, 5, count)
-    radius = rng.random(count) ** 0.72
-    spread = rng.normal(0.0, 0.10 + radius * 0.16, count)
-    angle = arm * (2 * math.pi / 5) + radius * 5.2 + spread * 3.0
-    wobble = rng.normal(0.0, 0.08, count)
-
-    x = radius * np.cos(angle)
-    y = radius * np.sin(angle)
-    z = wobble + 0.22 * np.sin(radius * 14.0 + arm)
-    point_size = rng.random(count)
-    return np.column_stack((x, y, z)), point_size
-
-
-def rotate_yz(points, yaw, tilt):
-    cy, sy = math.cos(yaw), math.sin(yaw)
-    ct, st = math.cos(tilt), math.sin(tilt)
-    x = points[:, 0] * cy - points[:, 2] * sy
-    z = points[:, 0] * sy + points[:, 2] * cy
-    y = points[:, 1] * ct - z * st
-    z = points[:, 1] * st + z * ct
-    return np.column_stack((x, y, z))
+    return (
+        rng.integers(0, W, count),
+        rng.integers(35, H - 55, count),
+        rng.uniform(0.35, 1.0, count),
+    )
 
 
 def main():
     pygame.init()
     screen = pygame.display.set_mode((W, H))
-    pygame.display.set_caption("Orbital - original ASCII art")
-    clock = pygame.time.Clock()
+    pygame.display.set_caption("Orbit - ASCII solar system")
     font = pygame.font.SysFont(
         "consolas,menlo,dejavusansmono,liberationmono,couriernew",
         FONT_SIZE,
         bold=True,
     )
+    small_font = pygame.font.SysFont("consolas,menlo,dejavusansmono,liberationmono,couriernew", 12)
     cw, ch = font.size("M")
     cols, rows = W // cw, H // ch
-    points, point_size = particles()
-    rng = np.random.default_rng(805)
-
+    star_x, star_y, star_brightness = make_stars()
+    clock = pygame.time.Clock()
     start = time.perf_counter()
+
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -70,67 +60,77 @@ def main():
                 if event.key == pygame.K_SPACE:
                     start = time.perf_counter()
 
-        elapsed = (time.perf_counter() - start) % DURATION
-        progress = elapsed / DURATION
-        pulse = 0.95 + 0.08 * math.sin(elapsed * 1.7)
-        rotated = rotate_yz(points * pulse, elapsed * 0.23, -0.42)
-
-        depth = rotated[:, 2]
-        perspective = 1.0 / np.maximum(2.8 - depth, 0.8)
-        sx = ((rotated[:, 0] * perspective * 850 + W * 0.5) / cw).astype(int)
-        sy = ((H * 0.48 - rotated[:, 1] * perspective * 850) / ch).astype(int)
-
-        visible = (
-            (sx >= 0)
-            & (sx < cols)
-            & (sy >= 0)
-            & (sy < rows)
-        )
-        ids = sy[visible] * cols + sx[visible]
-        order = np.argsort(-depth[visible], kind="stable")
-        unique, first = np.unique(ids[order], return_index=True)
-        selected = np.flatnonzero(visible)[order[first]]
-
-        luminosity = np.clip(
-            0.35 + point_size[selected] * 0.45
-            + 0.20 * np.sin(depth[selected] * 5.0 - elapsed * 2.0),
-            0.0,
-            1.0,
-        )
-        char_indices = (luminosity * (len(RAMP) - 1)).astype(int)
-        chars = np.array(list(RAMP))[char_indices]
-        numeric = selected % 6 == 0
-        chars[numeric] = np.array(list("0123456789"))[selected[numeric] % 10]
-
+        elapsed = time.perf_counter() - start
         screen.fill(BG)
-        blits = []
-        rr = unique // cols
-        cc = unique % cols
-        for row, col, char, light in zip(rr, cc, chars, luminosity):
-            if char == " ":
-                continue
-            blue = int(180 + 75 * light)
-            green = int(100 + 155 * light)
-            red = int(35 + 100 * (1.0 - light))
-            surface = font.render(char, True, (red, green, blue))
-            blits.append((surface, (int(col * cw), int(row * ch))))
+        for x, y, brightness in zip(star_x, star_y, star_brightness):
+            color = (int(60 + 90 * brightness), int(95 + 120 * brightness), int(145 + 110 * brightness))
+            screen.set_at((int(x), int(y)), color)
 
-        title = "O R B I T"
-        title_x = cols // 2 - len(title) // 2
-        title_y = rows - 4
-        for i, char in enumerate(title):
-            if char != " ":
-                surface = font.render(char, True, (210, 220, 255))
-                blits.append((surface, (title_x * cw + i * cw, title_y * ch)))
+        center = (W // 2, int(H * 0.53))
+        for name, orbit, phase, speed, color, radius in PLANETS:
+            orbit_px = orbit
+            orbit_rect = pygame.Rect(
+                center[0] - int(orbit_px),
+                center[1] - int(orbit_px * 0.27),
+                int(orbit_px * 2),
+                int(orbit_px * 0.54),
+            )
+            pygame.draw.ellipse(screen, (23, 38, 58), orbit_rect, 1)
 
-        glow = int(55 + 35 * math.sin(elapsed * 2.4))
-        core = font.render("+" if glow > 70 else "*", True, (glow + 90, glow + 140, 255))
-        blits.append((core, (W // 2 - cw // 2, H // 2 - ch // 2)))
-        screen.blits(blits, doreturn=False)
+        # A luminous, cell-shaded sun anchors the orbital paths.
+        sun_col, sun_row = center[0] // cw, center[1] // ch
+        sun_radius = 4.8
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                nx, ny = dx / sun_radius, dy / sun_radius
+                r2 = nx * nx + ny * ny
+                if r2 > 1:
+                    continue
+                normal_z = math.sqrt(1 - r2)
+                diffuse = max(0.0, (0.25 * nx - 0.35 * ny + 0.9 * normal_z))
+                light = 0.36 + 0.64 * diffuse
+                char = RAMP[min(int(light * (len(RAMP) - 1)), len(RAMP) - 1)]
+                color = (255, int(95 + 145 * light), int(28 + 80 * light))
+                screen.blit(font.render(char, True, color), ((sun_col + dx) * cw, (sun_row + dy) * ch))
 
-        small = pygame.transform.smoothscale(screen, (W // 4, H // 4))
-        screen.blit(pygame.transform.smoothscale(small, (W, H)), (0, 0),
-                    special_flags=pygame.BLEND_ADD)
+        for index, (name, orbit, phase, speed, color, radius) in enumerate(PLANETS):
+            angle = phase + elapsed * speed
+            orbit_px = orbit
+            px = center[0] + math.cos(angle) * orbit_px
+            py = center[1] + math.sin(angle) * orbit_px * 0.27
+            col, row = int(px / cw), int(py / ch)
+            for dy in range(-int(radius) - 1, int(radius) + 2):
+                for dx in range(-int(radius) - 1, int(radius) + 2):
+                    nx, ny = dx / radius, dy / radius
+                    r2 = nx * nx + ny * ny
+                    if r2 > 1:
+                        continue
+                    nz = math.sqrt(1 - r2)
+                    diffuse = max(0.0, -0.45 * nx - 0.25 * ny + 0.86 * nz)
+                    light = 0.18 + 0.82 * diffuse
+                    ramp_index = min(int(light * (len(RAMP) - 1)), len(RAMP) - 1)
+                    char = RAMP[ramp_index]
+                    if dx == 0 and dy == 0 and index in (2, 4):
+                        char = "3" if index == 2 else "5"
+                    tint = tuple(int(channel * (0.35 + 0.65 * light)) for channel in color)
+                    screen.blit(font.render(char, True, tint), ((col + dx) * cw, (row + dy) * ch))
+
+            if name == "SATURN":
+                ring_rect = pygame.Rect(
+                    int(px - cw * 5), int(py - ch * 2), cw * 10, ch * 4
+                )
+                pygame.draw.ellipse(screen, (205, 179, 120), ring_rect, 1)
+                pygame.draw.line(
+                    screen,
+                    (240, 218, 164),
+                    (int(px - cw * 5), int(py)),
+                    (int(px + cw * 5), int(py)),
+                    1,
+                )
+
+        title = "SOLAR SYSTEM  /  01"
+        screen.blit(small_font.render(title, True, (135, 174, 218)), (26, 22))
+        screen.blit(small_font.render("ORBITAL MECHANICS   •   6 WORLDS", True, (94, 122, 155)), (26, H - 36))
         pygame.display.flip()
         clock.tick(FPS)
 

@@ -16,13 +16,17 @@ BG = (0, 0, 0)
 RAMP = " .,:;+=xo*#&%@"
 
 
-def make_stars(count=18000):
+def make_stars(count=2600):
     rng = np.random.default_rng(314159)
-    arm = rng.integers(0, 4, count)
-    radius = rng.random(count) ** 0.68
-    angle = arm * math.pi / 2 + radius * 5.8
-    angle += rng.normal(0.0, 0.16 + 0.12 * radius, count)
-    height = rng.normal(0.0, 0.055 + 0.035 * radius, count)
+    arm = rng.integers(0, 3, count)
+    radius = rng.uniform(0.08, 1.0, count)
+    in_arm = rng.random(count) < 0.90
+    angle = arm * (2 * math.pi / 3) + radius * 6.2
+    angle += rng.normal(0.0, 0.005 + 0.012 * radius, count)
+    angle = np.where(in_arm, angle, rng.uniform(0, 2 * math.pi, count))
+    bulge = rng.random(count) < 0.12
+    radius = np.where(bulge, rng.random(count) ** 2 * 0.22, radius)
+    height = rng.normal(0.0, 0.018 + 0.055 * radius, count)
     warmth = rng.random(count)
     return np.column_stack(
         (
@@ -62,7 +66,7 @@ def main():
 
         elapsed = (time.perf_counter() - start) % DURATION
         yaw = elapsed * 0.055
-        tilt = -0.72 + 0.08 * math.sin(elapsed * 0.25)
+        tilt = -1.16 + 0.018 * math.sin(elapsed * 0.18)
 
         cy, sy = math.cos(yaw), math.sin(yaw)
         ct, st = math.cos(tilt), math.sin(tilt)
@@ -73,13 +77,13 @@ def main():
 
         radius = np.sqrt(stars[:, 0] ** 2 + stars[:, 2] ** 2)
         perspective = 1.0 / np.maximum(3.8 - z, 1.4)
-        sx = ((W * 0.50 + x * perspective * 850) / cw).astype(int)
-        sy = ((H * 0.50 - y * perspective * 850) / ch).astype(int)
+        sx = ((W * 0.50 + x * perspective * 1050) / cw).astype(int)
+        sy = ((H * 0.50 - y * perspective * 1050) / ch).astype(int)
 
         light = np.clip(
-            0.48
-            + 0.43 * (1.0 - radius)
-            + 0.14 * np.sin(elapsed * 2.0 + radius * 12.0),
+            0.30
+            + 0.58 * (1.0 - radius)
+            + 0.12 * np.sin(elapsed * 2.0 + radius * 12.0),
             0.24,
             1.0,
         )

@@ -2,7 +2,7 @@
 
 > **Procedural worlds. Pure black canvas. Electric color.**
 
-Original Python generative art, rendered in bold, high-contrast ASCII. Larger compositions, dense character detail, and vivid color make each scene easy to see at a glance.
+Original Python generative art, rendered in bold, high-contrast ASCII. Each scene takes cues from natural forms and physical motion: a lit planetary system, a drifting jellyfish, a spiral galaxy, and a lotus blooming above a lily pad.
 
 ## ✨ Gallery
 
@@ -27,7 +27,7 @@ Each preview is an endlessly looping GIF. Click one to open its still screenshot
   </tr>
 </table>
 
-The previews are looping captures from the live animations. Pure-black backgrounds, enlarged subjects, and crisp neon characters keep the detail clear.
+The previews are looping captures from the live animations. Pure-black backgrounds, enlarged subjects, and crisp character shading keep the details clear.
 
 ## 🚀 Installation
 

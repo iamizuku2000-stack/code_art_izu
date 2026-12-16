@@ -27,14 +27,14 @@ def smoothstep(start, end, value):
 def build_geometry():
     petals = []
     u_grid, v_grid = np.meshgrid(
-        np.linspace(0.015, 1.0, 52),
-        np.linspace(-1.0, 1.0, 19),
+        np.linspace(0.012, 1.0, 68),
+        np.linspace(-1.0, 1.0, 27),
         indexing="ij",
     )
     layers = (
-        (9, 1.00, 0.31, 0.00),
-        (10, 0.78, 0.25, math.pi / 10),
-        (8, 0.57, 0.20, math.pi / 8),
+        (7, 1.16, 0.37, 0.00),
+        (9, 0.93, 0.30, math.pi / 9),
+        (11, 0.69, 0.23, math.pi / 11),
     )
     for tier, (count, length, width, phase) in enumerate(layers):
         for index in range(count):
@@ -52,23 +52,17 @@ def build_geometry():
             )
     petal_arrays = tuple(np.concatenate(group) for group in zip(*petals))
 
-    leaf_u, leaf_v = np.meshgrid(
-        np.linspace(0.015, 1.0, 52),
-        np.linspace(-1.0, 1.0, 13),
-        indexing="ij",
+    leaf_rng = np.random.default_rng(411)
+    leaf_count = 9000
+    leaf_angle = leaf_rng.uniform(0, 2 * math.pi, leaf_count)
+    leaf_radius = np.sqrt(leaf_rng.random(leaf_count))
+    notch_angle = np.angle(np.exp(1j * leaf_angle))
+    leaf_visible = ~((np.abs(notch_angle) < 0.20) & (leaf_radius > 0.28))
+    leaf_arrays = (
+        leaf_angle[leaf_visible],
+        leaf_radius[leaf_visible],
+        np.arange(leaf_count, dtype=np.int32)[leaf_visible] + 1_000_000,
     )
-    leaves = []
-    for index in range(3):
-        size = leaf_u.size
-        leaves.append(
-            (
-                leaf_u.ravel(),
-                leaf_v.ravel(),
-                np.full(size, 2 * math.pi * index / 3 + math.pi / 6),
-                np.arange(size, dtype=np.int32) + 1_000_000 + index * size,
-            )
-        )
-    leaf_arrays = tuple(np.concatenate(group) for group in zip(*leaves))
 
     pollen_count = 1800
     pollen_index = np.arange(pollen_count)
@@ -89,38 +83,38 @@ def glyph(font, character, color):
 def draw_scene(screen, font, geometry, elapsed):
     petal_data, leaf_data, pollen_data = geometry
     growth = float(smoothstep(0.0, 4.5, elapsed))
-    opening = float(smoothstep(1.6, 6.2, elapsed))
+    opening = float(smoothstep(2.1, 6.6, elapsed))
     opening *= 1.0 - float(smoothstep(11.5, 14.0, elapsed))
     stem_height = 1.72 * growth
 
     u, v, theta, length, width, tier, petal_ids = petal_data
-    radial = growth * (0.025 + u * length * (0.12 + 0.88 * opening))
-    cross = v * width * np.sin(math.pi * u) ** 0.8 * growth
+    radial = growth * (0.025 + u * length * (0.10 + 0.90 * opening))
+    cross = v * width * np.sin(math.pi * u) ** 0.72 * growth
     petal_x = radial * np.cos(theta) - cross * np.sin(theta)
     petal_z = radial * np.sin(theta) + cross * np.cos(theta)
     petal_y = stem_height + growth * (
-        u * length * (1.0 - opening) * 0.74
-        + opening * (0.25 * np.sin(math.pi * u) - 0.31 * u**2)
+        u * length * (1.0 - opening) * 0.82
+        + opening * (0.34 * np.sin(math.pi * u) - 0.28 * u**2)
     )
     petal_points = np.column_stack((petal_x, petal_y, petal_z))
 
     base = np.array(
-        [[235, 45, 145], [248, 75, 170], [255, 125, 165]], dtype=np.float32
+        [[190, 48, 102], [218, 91, 128], [226, 130, 137]], dtype=np.float32
     )[tier]
     tips = np.array(
-        [[255, 185, 225], [255, 205, 225], [255, 235, 175]], dtype=np.float32
+        [[255, 226, 207], [255, 231, 211], [255, 241, 197]], dtype=np.float32
     )[tier]
     petal_colors = base * (1.0 - u[:, None] * 0.75) + tips * (u[:, None] * 0.75)
     petal_colors *= (0.78 + 0.22 * (1.0 - np.abs(v)))[:, None]
 
-    leaf_u, leaf_v, leaf_theta, leaf_ids = leaf_data
-    leaf_radius = growth * (0.10 + leaf_u * 1.02)
-    leaf_cross = leaf_v * 0.30 * np.sin(math.pi * leaf_u) * growth
-    leaf_x = leaf_radius * np.cos(leaf_theta) - leaf_cross * np.sin(leaf_theta)
-    leaf_z = leaf_radius * np.sin(leaf_theta) + leaf_cross * np.cos(leaf_theta)
-    leaf_y = growth * (0.22 + 0.12 * np.sin(math.pi * leaf_u) - 0.15 * leaf_u)
+    leaf_theta, leaf_rho, leaf_ids = leaf_data
+    leaf_radius = growth * 1.12 * leaf_rho
+    leaf_x = leaf_radius * np.cos(leaf_theta)
+    leaf_z = leaf_radius * np.sin(leaf_theta)
+    leaf_y = growth * (0.20 + 0.035 * np.sin(leaf_theta * 7.0) * leaf_rho)
     leaf_points = np.column_stack((leaf_x, leaf_y, leaf_z))
-    leaf_shade = 0.70 + 0.30 * (1.0 - np.abs(leaf_v))
+    leaf_shade = 0.65 + 0.35 * np.cos(leaf_theta * 9.0) ** 2
+    leaf_shade *= 0.82 + 0.18 * leaf_rho
     leaf_colors = np.column_stack(
         (35 + 25 * leaf_shade, 145 + 105 * leaf_shade, 95 + 120 * leaf_shade)
     )
@@ -157,7 +151,8 @@ def draw_scene(screen, font, geometry, elapsed):
     )
 
     water_angle = np.linspace(0.0, 2 * math.pi, 700, endpoint=False)
-    ring_radii = np.repeat((0.55, 0.82, 1.10), water_angle.size) * growth
+    ripple_phase = (elapsed * 0.24) % 1.0
+    ring_radii = np.repeat((0.48 + ripple_phase, 0.78 + ripple_phase, 1.08 + ripple_phase), water_angle.size) * growth
     ring_angles = np.tile(water_angle, 3)
     ring_points = np.column_stack(
         (
@@ -183,9 +178,11 @@ def draw_scene(screen, font, geometry, elapsed):
     cos_turn, sin_turn = math.cos(turn), math.sin(turn)
     x = points[:, 0] * cos_turn - points[:, 2] * sin_turn
     depth = points[:, 0] * sin_turn + points[:, 2] * cos_turn
-    perspective = 900.0 / np.maximum(4.4 - depth, 1.2)
-    cell_x = ((W * 0.5 + x * perspective) / font.size("M")[0]).astype(int)
-    cell_y = ((H * 0.69 - (points[:, 1] - depth * 0.32) * perspective) / font.get_linesize()).astype(int)
+    perspective = 760.0 / np.maximum(4.4 - depth, 1.2)
+    screen_x = W * 0.5 + x * 280.0
+    screen_y = H * 0.72 - (points[:, 1] * 0.55 + depth * 0.55) * 280.0
+    cell_x = (screen_x / font.size("M")[0]).astype(int)
+    cell_y = (screen_y / font.get_linesize()).astype(int)
     cell_width = W // font.size("M")[0]
     cell_height = H // font.get_linesize()
     visible = (
